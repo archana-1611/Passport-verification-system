@@ -139,8 +139,6 @@ def get_applications():
     priority = request.args.get("priority", "ALL")
     sort_by = request.args.get("sort", "newest")
     search = request.args.get("search", "").strip()
-    limit = int(request.args.get("limit", 60))
-    
     limit = min(max(int(request.args.get("limit", 60)), 1), 200)
     offset = max(int(request.args.get("offset", 0)), 0)
     paginated = request.args.get("paginated", "0") == "1"
@@ -156,8 +154,6 @@ def get_applications():
 
     conn = get_db()
     cursor = conn.cursor()
-    
-    query = """
 
     query = f"""
         SELECT 
@@ -173,7 +169,6 @@ def get_applications():
             a.CurrentStage,
             a.OverallStatus,
             a.Priority,
-            i.PassportNumber
             i.PassportNumber,
             i.DeliveryStatus,
             COALESCE((SELECT COUNT(*) FROM Document d WHERE d.ApplicationID = a.ApplicationID), 0) AS TotalDocs,
@@ -190,26 +185,10 @@ def get_applications():
         JOIN Applicant c ON a.ApplicantID = c.ApplicantID
         JOIN VerificationOffice vo ON a.OfficeID = vo.OfficeID
         LEFT JOIN IssuanceRecord i ON a.ApplicationID = i.ApplicationID
-        WHERE 1=1
         WHERE {where_sql}
         ORDER BY {order_sql}
         LIMIT ? OFFSET ?
     """
-    params = []
-    
-    if stage and stage != "ALL":
-        query += " AND a.CurrentStage = ?"
-        params.append(stage)
-        
-    if search:
-        query += " AND (a.ApplicationID LIKE ? OR c.FirstName LIKE ? OR c.LastName LIKE ? OR i.PassportNumber LIKE ? OR c.CurrentAddressLine LIKE ?)"
-        wild = f"%{search}%"
-        params.extend([wild, wild, wild, wild, wild])
-        
-    query += " ORDER BY a.SubmissionTimestamp DESC LIMIT ?"
-    params.append(limit)
-    
-    cursor.execute(query, params)
     cursor.execute(query, params + [limit, offset])
     rows = [dict(r) for r in cursor.fetchall()]
 
@@ -427,11 +406,9 @@ def advance_application_stage(app_id):
         UPDATE VerificationAssignment 
         SET StageStatus = 'CLEARED',
             CompletedTimestamp = ?,
-            DecisionRemarks = 'Stage cleared by authorized officer at Chennai RPO counter.',
             DecisionRemarks = ?,
             DigitalSignatureHash = ?
         WHERE ApplicationID = ? AND StageStatus IN ('ASSIGNED', 'IN_PROGRESS')
-    """, (now_str, f"sig-manual-{random.randint(10000, 99999)}", app_id))
     """, (now_str, remarks, f"sig-manual-{random.randint(10000, 99999)}", app_id))
     
     # Determine Next Stage
