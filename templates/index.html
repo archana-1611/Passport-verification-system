@@ -96,12 +96,6 @@
             <button onclick="switchTab('applications')" id="tab-applications" class="tab-btn px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-2 text-slate-400 hover:text-slate-200 transition">
                 <i data-lucide="file-text" class="w-4 h-4"></i> Applications Dossier & Workflow
             </button>
-            <button onclick="switchTab('audit')" id="tab-audit" class="tab-btn px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-2 text-slate-400 hover:text-slate-200 transition">
-                <i data-lucide="shield-alert" class="w-4 h-4 text-emerald-400"></i> Security Audit Trail & PII Logs
-            </button>
-            <button onclick="switchTab('optimizer')" id="tab-optimizer" class="tab-btn px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-2 text-slate-400 hover:text-slate-200 transition">
-                <i data-lucide="activity" class="w-4 h-4 text-purple-400"></i> Database Diagnostics & Query Engine
-            </button>
         </div>
     </header>
 
@@ -251,31 +245,91 @@
         <!-- ==================================================================== -->
         <!-- TAB 2: APPLICATIONS DOSSIER & WORKFLOW -->
         <!-- ==================================================================== -->
-        <div id="view-applications" class="hidden space-y-6">
-            <!-- Search & Filter Bar -->
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-                <div class="relative w-full md:w-96">
-                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
-                    <input type="text" id="app-search" placeholder="Search by App ID, Name, Locality, or Passport..." 
-                           class="w-full pl-9 pr-4 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500">
-                </div>
-                <div class="flex items-center gap-3 w-full md:w-auto overflow-x-auto">
-                    <span class="text-xs text-slate-400 font-medium">Filter Stage:</span>
-                    <select id="stage-filter" onchange="loadApplications()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500">
-                        <option value="ALL">All Stages</option>
-                        <option value="DOCUMENT_VERIFICATION">Document Verification Desk</option>
-                        <option value="POLICE_VERIFICATION">Police Field Check</option>
-                        <option value="BIOMETRICS">Biometrics Enrolment</option>
-                        <option value="FINAL_APPROVAL">Superintendent Approval</option>
-                        <option value="ISSUED">Issued (Cleared)</option>
-                        <option value="REJECTED">Flagged / Rejected</option>
-                    </select>
-                    <button onclick="loadApplications()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition flex items-center gap-1.5">
-                        <i data-lucide="filter" class="w-4 h-4"></i> Apply
-                    </button>
-                    <button onclick="openNewAppModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium transition flex items-center gap-1.5 shrink-0">
-                        <i data-lucide="plus" class="w-4 h-4"></i> New App
-                    </button>
+        <div id="view-applications" class="hidden space-y-5">
+            <!-- Quick Stage Pipeline Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                <button onclick="selectStageChip('ALL')" id="stage-chip-ALL" class="stage-chip text-left p-3 rounded-xl bg-blue-600/15 border border-blue-500/40 transition">
+                    <div class="text-[10px] font-mono uppercase text-blue-300">All Registry</div>
+                    <div id="count-ALL" class="text-lg font-bold text-white mt-0.5">--</div>
+                </button>
+                <button onclick="selectStageChip('DOCUMENT_VERIFICATION')" id="stage-chip-DOCUMENT_VERIFICATION" class="stage-chip text-left p-3 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition">
+                    <div class="text-[10px] font-mono uppercase text-slate-400">Doc Scrutiny</div>
+                    <div id="count-DOCUMENT_VERIFICATION" class="text-lg font-bold text-blue-400 mt-0.5">--</div>
+                </button>
+                <button onclick="selectStageChip('POLICE_VERIFICATION')" id="stage-chip-POLICE_VERIFICATION" class="stage-chip text-left p-3 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition">
+                    <div class="text-[10px] font-mono uppercase text-slate-400">Police Check</div>
+                    <div id="count-POLICE_VERIFICATION" class="text-lg font-bold text-amber-400 mt-0.5">--</div>
+                </button>
+                <button onclick="selectStageChip('BIOMETRICS')" id="stage-chip-BIOMETRICS" class="stage-chip text-left p-3 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition">
+                    <div class="text-[10px] font-mono uppercase text-slate-400">Biometrics</div>
+                    <div id="count-BIOMETRICS" class="text-lg font-bold text-purple-400 mt-0.5">--</div>
+                </button>
+                <button onclick="selectStageChip('FINAL_APPROVAL')" id="stage-chip-FINAL_APPROVAL" class="stage-chip text-left p-3 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition">
+                    <div class="text-[10px] font-mono uppercase text-slate-400">Final Grant</div>
+                    <div id="count-FINAL_APPROVAL" class="text-lg font-bold text-cyan-400 mt-0.5">--</div>
+                </button>
+                <button onclick="selectStageChip('ISSUED')" id="stage-chip-ISSUED" class="stage-chip text-left p-3 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition">
+                    <div class="text-[10px] font-mono uppercase text-slate-400">Issued</div>
+                    <div id="count-ISSUED" class="text-lg font-bold text-emerald-400 mt-0.5">--</div>
+                </button>
+                <button onclick="selectStageChip('REJECTED')" id="stage-chip-REJECTED" class="stage-chip text-left p-3 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition">
+                    <div class="text-[10px] font-mono uppercase text-slate-400">Rejected</div>
+                    <div id="count-REJECTED" class="text-lg font-bold text-rose-400 mt-0.5">--</div>
+                </button>
+            </div>
+
+            <!-- Search, Multi-Filter & Export Toolbar -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
+                <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+                    <div class="relative flex-1 min-w-[260px]">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                        <input type="text" id="app-search" oninput="debouncedAppSearch()" onkeydown="if(event.key==='Enter'){appOffset=0;loadApplications();}"
+                               placeholder="Search App ID, Citizen Name, Chennai Street/PIN, or Passport No..." 
+                               class="w-full pl-9 pr-4 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="stage-filter" onchange="appOffset=0;loadApplications()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+                            <option value="ALL">All Stages</option>
+                            <option value="DOCUMENT_VERIFICATION">Document Verification</option>
+                            <option value="POLICE_VERIFICATION">Police Check</option>
+                            <option value="BIOMETRICS">Biometrics</option>
+                            <option value="FINAL_APPROVAL">Final Approval</option>
+                            <option value="ISSUED">Issued (Cleared)</option>
+                            <option value="REJECTED">Flagged / Rejected</option>
+                        </select>
+
+                        <select id="type-filter" onchange="appOffset=0;loadApplications()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+                            <option value="ALL">All Types</option>
+                            <option value="FRESH">Fresh</option>
+                            <option value="REISSUE">Re-issue</option>
+                            <option value="TATKAAL_EXPEDITED">Tatkaal Expedited</option>
+                        </select>
+
+                        <select id="priority-filter" onchange="appOffset=0;loadApplications()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+                            <option value="ALL">All Priorities</option>
+                            <option value="HIGH">High / Tatkaal Only</option>
+                            <option value="NORMAL">Normal Queue</option>
+                        </select>
+
+                        <select id="sort-order" onchange="appOffset=0;loadApplications()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+                            <option value="newest">Sort: Newest First</option>
+                            <option value="oldest">Sort: Oldest First</option>
+                            <option value="priority">Sort: High Priority First</option>
+                        </select>
+
+                        <button onclick="resetAppFilters()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-medium transition flex items-center gap-1" title="Reset all filters">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+                        </button>
+
+                        <button onclick="exportApplicationsCSV()" class="px-3 py-2 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 rounded-lg text-xs font-medium transition flex items-center gap-1.5" title="Download filtered Chennai registry as CSV">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+                        </button>
+
+                        <button onclick="openNewAppModal()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> New App
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -283,17 +337,17 @@
             <div class="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-slate-300">
-                        <thead class="bg-slate-950 text-xs uppercase font-semibold text-slate-400 border-b border-slate-800">
+                        <thead class="bg-slate-950 text-[11px] uppercase font-semibold text-slate-400 border-b border-slate-800">
                             <tr>
-                                <th class="px-5 py-3.5">Application ID</th>
-                                <th class="px-5 py-3.5">Citizen Name</th>
-                                <th class="px-5 py-3.5">Locality (Chennai)</th>
-                                <th class="px-5 py-3.5">Type</th>
-                                <th class="px-5 py-3.5">Submission Date</th>
-                                <th class="px-5 py-3.5">Current Stage</th>
-                                <th class="px-5 py-3.5">Status</th>
-                                <th class="px-5 py-3.5">Passport No</th>
-                                <th class="px-5 py-3.5 text-right">Action</th>
+                                <th class="px-4 py-3.5">Application ID</th>
+                                <th class="px-4 py-3.5">Citizen & Assigned Desk</th>
+                                <th class="px-4 py-3.5">Locality</th>
+                                <th class="px-4 py-3.5">Service Type</th>
+                                <th class="px-4 py-3.5">Submitted</th>
+                                <th class="px-4 py-3.5">Stage Pipeline</th>
+                                <th class="px-4 py-3.5">Docs</th>
+                                <th class="px-4 py-3.5">Passport & Dispatch</th>
+                                <th class="px-4 py-3.5 text-right">Action</th>
                             </tr>
                         </thead>
                         <tbody id="applications-table-body" class="divide-y divide-slate-800 text-xs">
@@ -301,150 +355,25 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
-        </div>
 
-        <!-- ==================================================================== -->
-        <!-- TAB 3: SECURITY AUDIT TRAIL & PII ACCESS LOGS (IMMUTABLE SHA-256) -->
-        <!-- ==================================================================== -->
-        <div id="view-audit" class="hidden space-y-6">
-            <!-- Header Banner -->
-            <div class="bg-gradient-to-r from-emerald-950/40 via-slate-900 to-slate-900 border border-emerald-500/30 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-mono uppercase tracking-wider text-emerald-400 font-bold flex items-center gap-1.5">
-                            <i data-lucide="shield-check" class="w-4 h-4"></i> Government Compliance & Legal Audit Trail
-                        </span>
-                        <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono">
-                            DPDP Act 2023 • IT Act Section 43A
-                        </span>
-                    </div>
-                    <h2 class="text-xl font-bold text-white mt-1">Cryptographic Tamper-Evident Access Log</h2>
-                    <p class="text-xs text-slate-300 mt-1 max-w-3xl">
-                        Every citizen identity access, PII unmasking event, verification stage transition, and passport issuance generates an immutable SHA-256 sealed audit record. Logged with verified Officer ID, Clearance Level, and timestamp.
-                    </p>
-                </div>
-                <div class="flex items-center gap-3 shrink-0">
-                    <button onclick="loadAuditLogs()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-2 shadow">
-                        <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-400"></i> Refresh Audit Trail
-                    </button>
-                </div>
-            </div>
-
-            <!-- Audit Log Table -->
-            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-                <div class="p-4 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-3 bg-slate-950/40">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="database" class="w-4 h-4 text-emerald-400"></i>
-                        <span class="text-xs font-bold text-slate-200">System Activity Records (Recent Events)</span>
-                        <span id="audit-count-badge" class="px-2 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400 font-mono">-- records</span>
-                    </div>
-                    <div class="flex items-center gap-2 text-[11px] text-slate-400 font-mono">
-                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span>Tamper-Proof Chained Log Active</span>
-                    </div>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="border-b border-slate-800 text-slate-400 font-mono text-[11px] uppercase tracking-wider bg-slate-950/80">
-                                <th class="px-4 py-3">Timestamp (IST)</th>
-                                <th class="px-4 py-3">Audit Reference ID</th>
-                                <th class="px-4 py-3">Officer & Clearance</th>
-                                <th class="px-4 py-3">Security Action</th>
-                                <th class="px-4 py-3">Target Record</th>
-                                <th class="px-4 py-3">Audit Details</th>
-                                <th class="px-4 py-3 text-right">Cryptographic Seal (SHA-256)</th>
-                            </tr>
-                        </thead>
-                        <tbody id="audit-table-body" class="divide-y divide-slate-800 text-xs font-mono">
-                            <tr><td colspan="7" class="text-center py-8 text-slate-400 font-sans">Loading immutable audit logs...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- ==================================================================== -->
-        <!-- TAB 4: DATABASE DIAGNOSTICS & QUERY PERFORMANCE ENGINE -->
-        <!-- ==================================================================== -->
-        <div id="view-optimizer" class="hidden space-y-6">
-            <!-- Database Administration Terminal Banner -->
-            <div class="bg-gradient-to-r from-purple-950/40 via-indigo-950/30 to-slate-900 border border-purple-500/30 rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-mono uppercase tracking-wider text-purple-400 font-bold flex items-center gap-1.5">
-                            <i data-lucide="terminal" class="w-4 h-4"></i> Database Administration Terminal
-                        </span>
-                        <span class="text-[11px] px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-mono">
-                            High-Volume B+Tree Index Diagnostics
-                        </span>
-                    </div>
-                    <h2 class="text-xl font-bold text-white mt-1">Database Performance & Query Diagnostics</h2>
-                    <p class="text-xs text-slate-300 mt-1 max-w-3xl">
-                        Real-time query performance analyzer for Chennai Metropolitan database engine. Benchmarks multi-join SLA calculations against covering index seeks and displays live query optimizer execution plans.
-                    </p>
-                </div>
-                <div class="flex items-center gap-2 text-xs font-mono text-purple-300 bg-purple-950/50 px-3.5 py-2 rounded-xl border border-purple-800/60 shrink-0">
-                    <i data-lucide="lock" class="w-4 h-4 text-purple-400"></i>
-                    <span>Terminal: System DBA / Auditor</span>
-                </div>
-            </div>
-
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-6">
-                <h3 class="text-base font-bold text-white flex items-center gap-2">
-                    <i data-lucide="cpu" class="w-5 h-5 text-blue-400"></i> Relational Query Execution & Cost Analysis (CBO)
-                </h3>
-                <p class="text-xs text-slate-400 mt-1">
-                    Execute and compare canonical multi-join queries against heuristically optimized (predicate pushdown & projection pruning) queries using covering B+Tree index scans.
-                </p>
-
-                <!-- Controls -->
-                <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="space-y-2">
-                        <label class="text-xs font-semibold uppercase text-slate-400">Target Analytical Benchmark</label>
-                        <select id="benchmark-query-type" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200">
-                            <option value="stage_sla">Benchmark 1: Average Processing Time Per Stage (SLA)</option>
-                            <option value="officer_workload">Benchmark 2: Officer-Wise Workload & Productivity</option>
+                <!-- Pagination Footer -->
+                <div class="px-4 py-3 bg-slate-950/70 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+                    <div class="flex items-center gap-3">
+                        <span id="app-range-summary" class="font-mono">Showing -- of -- records</span>
+                        <select id="page-size-select" onchange="appLimit=parseInt(this.value,10);appOffset=0;loadApplications()" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-slate-200">
+                            <option value="15">15 / page</option>
+                            <option value="25" selected>25 / page</option>
+                            <option value="50">50 / page</option>
                         </select>
                     </div>
-                    <div class="space-y-2">
-                        <label class="text-xs font-semibold uppercase text-slate-400">Optimization Strategy</label>
-                        <select id="benchmark-query-mode" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200">
-                            <option value="optimized">Heuristically & Cost-Optimized (Covering Index Scan + Pushdown)</option>
-                            <option value="unoptimized">Unoptimized Canonical (Post-Join Filters / Correlated Subqueries)</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="mt-5 flex items-center gap-3">
-                    <button onclick="runBenchmarkQuery()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-blue-500/20">
-                        <i data-lucide="play" class="w-4 h-4"></i> Execute & Analyze Query Plan
-                    </button>
-                    <span id="benchmark-status" class="text-xs text-slate-400"></span>
-                </div>
-            </div>
-
-            <!-- Benchmark Results Viewer -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- SQL Code Card -->
-                <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5 flex flex-col">
-                    <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Executed SQL Statement</span>
-                        <span id="query-latency-pill" class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Latency: -- ms</span>
-                    </div>
-                    <pre id="query-sql-display" class="bg-slate-950 p-4 rounded-lg font-mono text-xs text-blue-300 overflow-x-auto flex-1 border border-slate-800">-- Run a query to inspect SQL</pre>
-                </div>
-
-                <!-- EXPLAIN QUERY PLAN Visualizer -->
-                <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5 flex flex-col">
-                    <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">EXPLAIN QUERY PLAN Output</span>
-                        <span class="text-xs text-blue-400 font-mono">B+Tree Optimizer</span>
-                    </div>
-                    <div id="explain-plan-display" class="bg-slate-950 p-4 rounded-lg font-mono text-xs text-slate-300 overflow-y-auto flex-1 border border-slate-800 space-y-2">
-                        <p class="text-slate-500">Run query to view execution plan steps...</p>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-prev-page" onclick="changeAppPage(-1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 transition flex items-center gap-1">
+                            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i> Prev
+                        </button>
+                        <span id="page-indicator" class="font-mono px-2 text-slate-300">Page 1</span>
+                        <button id="btn-next-page" onclick="changeAppPage(1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 transition flex items-center gap-1">
+                            Next <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -472,7 +401,16 @@
                     </div>
                 </div>
                 
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="printDossierSummary()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition flex items-center gap-1.5 border border-slate-700" title="Print Official Verification Summary">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+                    </button>
+                    <button id="modal-hold-btn" onclick="holdOrRejectApplication('SUSPENDED')" class="px-3 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 text-xs font-semibold transition flex items-center gap-1">
+                        <i data-lucide="pause-circle" class="w-3.5 h-3.5"></i> Hold
+                    </button>
+                    <button id="modal-reject-btn" onclick="holdOrRejectApplication('REJECTED')" class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-semibold transition flex items-center gap-1">
+                        <i data-lucide="x-circle" class="w-3.5 h-3.5"></i> Reject
+                    </button>
                     <!-- Workflow Action Button -->
                     <button id="modal-advance-btn" onclick="advanceCurrentApplication()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20">
                         <i data-lucide="arrow-right-circle" class="w-4 h-4"></i> Advance Stage
@@ -485,6 +423,14 @@
 
             <!-- Modal Body -->
             <div class="p-6 space-y-6">
+                <!-- Officer Decision Remarks Bar -->
+                <div id="modal-remarks-bar" class="bg-slate-950/90 border border-blue-500/20 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center gap-3">
+                    <label for="modal-remarks-input" class="text-xs font-semibold text-blue-300 whitespace-nowrap flex items-center gap-1.5">
+                        <i data-lucide="message-square" class="w-3.5 h-3.5"></i> Officer Decision Note:
+                    </label>
+                    <input type="text" id="modal-remarks-input" placeholder="Optional clearance / hold / rejection remarks for official audit log..."
+                           class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                </div>
                 <!-- Citizen Info Grid (DPDP Act PII Protection) -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs">
                     <div>
@@ -556,15 +502,41 @@
                     </div>
                 </div>
 
-                <!-- Passport Issuance Certificate (If Issued) -->
-                <div id="modal-issuance-box" class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-5 hidden">
-                    <div class="flex items-center justify-between">
+                <!-- Passport Issuance Certificate & Dispatch Tracking (If Issued) -->
+                <div id="modal-issuance-box" class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-5 hidden space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <h4 class="text-sm font-bold text-emerald-400 flex items-center gap-2">
                             <i data-lucide="check-circle" class="w-5 h-5"></i> Sovereign Passport Credential Issued
                         </h4>
                         <span id="modal-passport-num" class="font-mono text-base font-bold text-white bg-slate-950 px-3 py-1 rounded border border-emerald-500/40">ZXXXXXXXA</span>
                     </div>
-                    <div class="mt-4 font-mono text-xs bg-slate-950 p-4 rounded-lg border border-slate-800 text-emerald-300 overflow-x-auto">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+                        <div>
+                            <span class="text-slate-400 block">Issue / Expiry</span>
+                            <span id="modal-issue-dates" class="font-mono text-slate-200 font-semibold">--</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block">Booklet Type</span>
+                            <span id="modal-booklet-type" class="font-mono text-slate-200">--</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block">Speed Post Tracking</span>
+                            <span id="modal-dispatch-tracking" class="font-mono text-blue-300 font-semibold">--</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block mb-1">Delivery Status</span>
+                            <div class="flex items-center gap-1.5">
+                                <select id="modal-delivery-select" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-emerald-300">
+                                    <option value="PRINTED">PRINTED</option>
+                                    <option value="DISPATCHED">DISPATCHED</option>
+                                    <option value="IN_TRANSIT">IN_TRANSIT</option>
+                                    <option value="DELIVERED">DELIVERED</option>
+                                </select>
+                                <button onclick="updateDispatchStatus()" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold transition">Save</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="font-mono text-xs bg-slate-950 p-4 rounded-lg border border-slate-800 text-emerald-300 overflow-x-auto">
                         <p class="text-slate-500">// Machine Readable Zone (MRZ OCR-B Standard)</p>
                         <p id="modal-mrz-code" class="tracking-widest mt-1">P&lt;INDPASSPORT&lt;&lt;...</p>
                     </div>
@@ -785,8 +757,6 @@
 
             document.getElementById("view-dashboard").classList.add("hidden");
             document.getElementById("view-applications").classList.add("hidden");
-            document.getElementById("view-audit").classList.add("hidden");
-            document.getElementById("view-optimizer").classList.add("hidden");
 
             const targetView = document.getElementById(`view-${tabName}`);
             if (targetView) targetView.classList.remove("hidden");
@@ -794,20 +764,26 @@
 
             if (tabName === "applications") {
                 loadApplications();
-            } else if (tabName === "audit") {
-                loadAuditLogs();
-            } else if (tabName === "optimizer") {
-                runBenchmarkQuery();
             }
         }
 
+        let appOffset = 0;
+        let appLimit = 25;
+        let appTotalCount = 0;
+        let appSearchTimer = null;
+        let currentDossierData = null;
+
         async function refreshAll() {
-            await Promise.allSettled([
+            const tasks = [
                 loadStats(),
                 loadStageAnalytics(),
-                loadOfficerWorkload(),
-                loadAuditLogs()
-            ]);
+                loadOfficerWorkload()
+            ];
+            const appsView = document.getElementById("view-applications");
+            if (appsView && !appsView.classList.contains("hidden")) {
+                tasks.push(loadApplications());
+            }
+            await Promise.allSettled(tasks);
             if (window.lucide) lucide.createIcons();
         }
 
@@ -1002,17 +978,104 @@
             });
         }
 
+        function debouncedAppSearch() {
+            clearTimeout(appSearchTimer);
+            appSearchTimer = setTimeout(() => {
+                appOffset = 0;
+                loadApplications();
+            }, 250);
+        }
+
+        function selectStageChip(stage) {
+            document.getElementById("stage-filter").value = stage;
+            appOffset = 0;
+            loadApplications();
+        }
+
+        function resetAppFilters() {
+            document.getElementById("app-search").value = "";
+            document.getElementById("stage-filter").value = "ALL";
+            document.getElementById("type-filter").value = "ALL";
+            document.getElementById("priority-filter").value = "ALL";
+            document.getElementById("sort-order").value = "newest";
+            appOffset = 0;
+            loadApplications();
+        }
+
+        function changeAppPage(delta) {
+            const nextOffset = appOffset + delta * appLimit;
+            if (nextOffset < 0 || nextOffset >= appTotalCount) return;
+            appOffset = nextOffset;
+            loadApplications();
+        }
+
+        function exportApplicationsCSV() {
+            const stage = document.getElementById("stage-filter").value;
+            const appType = document.getElementById("type-filter").value;
+            const priority = document.getElementById("priority-filter").value;
+            const search = document.getElementById("app-search").value;
+            const url = `${API_BASE}/api/applications/export?stage=${encodeURIComponent(stage)}&appType=${encodeURIComponent(appType)}&priority=${encodeURIComponent(priority)}&search=${encodeURIComponent(search)}`;
+            window.open(url, "_blank");
+        }
+
+        function renderPipelineStepper(stage, overallStatus) {
+            const steps = ["DOCUMENT_VERIFICATION", "POLICE_VERIFICATION", "BIOMETRICS", "FINAL_APPROVAL"];
+            if (stage === "REJECTED" || overallStatus === "REJECTED") {
+                return `<span class="text-[10px] font-mono text-rose-400">Terminated / Adverse</span>`;
+            }
+            const currIdx = stage === "ISSUED" ? 4 : steps.indexOf(stage);
+            return `<div class="flex items-center gap-1 mt-1" title="Doc → Police → Bio → Grant">${steps.map((st, idx) => {
+                let cls = "bg-slate-700";
+                if (idx < currIdx || stage === "ISSUED") cls = "bg-emerald-400";
+                else if (idx === currIdx) cls = overallStatus === "SUSPENDED" ? "bg-amber-400 animate-pulse" : "bg-blue-400 animate-pulse";
+                return `<span class="w-4 h-1.5 rounded-full ${cls}"></span>`;
+            }).join("")}</div>`;
+        }
+
+        function highlightStageChips(stage, counts) {
+            const allStages = ["ALL", "DOCUMENT_VERIFICATION", "POLICE_VERIFICATION", "BIOMETRICS", "FINAL_APPROVAL", "ISSUED", "REJECTED"];
+            allStages.forEach(s => {
+                const countEl = document.getElementById(`count-${s}`);
+                if (countEl && counts) countEl.textContent = counts[s] || 0;
+                const chip = document.getElementById(`stage-chip-${s}`);
+                if (!chip) return;
+                if (s === stage) {
+                    chip.className = "stage-chip text-left p-3 rounded-xl bg-blue-600/20 border border-blue-500/60 shadow-sm transition";
+                } else {
+                    chip.className = "stage-chip text-left p-3 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition";
+                }
+            });
+        }
+
         async function loadApplications() {
             const stage = document.getElementById("stage-filter").value;
+            const appType = document.getElementById("type-filter").value;
+            const priority = document.getElementById("priority-filter").value;
+            const sort = document.getElementById("sort-order").value;
             const search = document.getElementById("app-search").value;
             const tbody = document.getElementById("applications-table-body");
             tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-slate-400">Loading...</td></tr>`;
 
             try {
-                const res = await fetch(`${API_BASE}/api/applications?stage=${encodeURIComponent(stage)}&search=${encodeURIComponent(search)}&limit=50`);
+                const url = `${API_BASE}/api/applications?paginated=1&stage=${encodeURIComponent(stage)}&appType=${encodeURIComponent(appType)}&priority=${encodeURIComponent(priority)}&sort=${encodeURIComponent(sort)}&search=${encodeURIComponent(search)}&limit=${appLimit}&offset=${appOffset}`;
+                const res = await fetch(url);
                 if (!res.ok) throw new Error("HTTP " + res.status);
-                const apps = await res.json();
+                const payload = await res.json();
+                const apps = payload.items || [];
+                appTotalCount = payload.totalCount || 0;
                 setOfflineStatus(false);
+
+                highlightStageChips(stage, payload.stageCounts);
+
+                // Update pagination controls
+                const startNum = appTotalCount === 0 ? 0 : appOffset + 1;
+                const endNum = Math.min(appOffset + apps.length, appTotalCount);
+                document.getElementById("app-range-summary").textContent = `Showing ${startNum}–${endNum} of ${appTotalCount} applications`;
+                const currPage = Math.floor(appOffset / appLimit) + 1;
+                const totalPages = Math.max(1, Math.ceil(appTotalCount / appLimit));
+                document.getElementById("page-indicator").textContent = `Page ${currPage} / ${totalPages}`;
+                document.getElementById("btn-prev-page").disabled = appOffset <= 0;
+                document.getElementById("btn-next-page").disabled = appOffset + appLimit >= appTotalCount;
 
                 if (apps.length === 0) {
                     tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-slate-400">No applications matched criteria in Chennai RPO.</td></tr>`;
@@ -1025,32 +1088,56 @@
                     tr.className = "hover:bg-slate-800/60 transition cursor-pointer";
                     tr.onclick = () => viewApplicationDossier(app.ApplicationID);
 
-                    let stageBadge = `<span class="px-2 py-0.5 rounded text-xs bg-slate-800 text-slate-300 font-mono">${app.CurrentStage}</span>`;
+                    let stageBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300 font-mono">${app.CurrentStage.replace("_", " ")}</span>`;
                     if (app.CurrentStage === "ISSUED") {
-                        stageBadge = `<span class="px-2 py-0.5 rounded text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono font-bold">ISSUED</span>`;
+                        stageBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono font-bold">ISSUED</span>`;
                     } else if (app.CurrentStage === "REJECTED") {
-                        stageBadge = `<span class="px-2 py-0.5 rounded text-xs bg-rose-500/10 text-rose-400 border border-rose-500/20 font-mono font-bold">REJECTED</span>`;
+                        stageBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-rose-500/10 text-rose-400 border border-rose-500/20 font-mono font-bold">REJECTED</span>`;
                     } else if (app.CurrentStage === "POLICE_VERIFICATION") {
-                        stageBadge = `<span class="px-2 py-0.5 rounded text-xs bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono">POLICE CHECK</span>`;
+                        stageBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono">POLICE CHECK</span>`;
                     } else if (app.CurrentStage === "BIOMETRICS") {
-                        stageBadge = `<span class="px-2 py-0.5 rounded text-xs bg-purple-500/10 text-purple-400 border border-purple-500/20 font-mono">BIOMETRICS</span>`;
+                        stageBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-purple-500/10 text-purple-400 border border-purple-500/20 font-mono">BIOMETRICS</span>`;
+                    } else if (app.CurrentStage === "FINAL_APPROVAL") {
+                        stageBadge = `<span class="px-2 py-0.5 rounded text-[11px] bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-mono">FINAL GRANT</span>`;
                     }
 
+                    const priorityPill = app.Priority === "HIGH"
+                        ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[9px] bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono font-bold">TATKAAL</span>`
+                        : "";
+                    const holdPill = app.OverallStatus === "SUSPENDED"
+                        ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono">HOLD</span>`
+                        : "";
+
+                    let docsBadge = `<span class="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-800 text-slate-300">${app.VerifiedDocs}/${app.TotalDocs} Valid</span>`;
+                    if (app.FlaggedDocs > 0) {
+                        docsBadge = `<span class="px-2 py-0.5 rounded text-[11px] font-mono bg-rose-500/15 text-rose-300 border border-rose-500/30">${app.FlaggedDocs} Flagged</span>`;
+                    } else if (app.TotalDocs > 0 && app.VerifiedDocs === app.TotalDocs) {
+                        docsBadge = `<span class="px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">${app.VerifiedDocs}/${app.TotalDocs} Valid</span>`;
+                    }
+
+                    const dispatchNote = app.PassportNumber
+                        ? `<div class="font-mono text-emerald-400 font-bold">${app.PassportNumber}</div><div class="text-[10px] font-mono text-slate-400">${app.DeliveryStatus || 'PRINTED'}</div>`
+                        : `<span class="text-slate-600 font-mono">—</span>`;
+
                     tr.innerHTML = `
-                        <td class="px-5 py-3 font-mono font-semibold text-blue-400">${app.ApplicationID}</td>
-                        <td class="px-5 py-3 font-medium text-slate-200">${app.ApplicantName}</td>
-                        <td class="px-5 py-3 text-slate-400">${app.Locality || 'Chennai'}</td>
-                        <td class="px-5 py-3 text-slate-400">${app.ApplicationType}</td>
-                        <td class="px-5 py-3 font-mono text-slate-400">${app.SubmissionTimestamp.split(" ")[0]}</td>
-                        <td class="px-5 py-3">${stageBadge}</td>
-                        <td class="px-5 py-3 font-mono text-xs text-slate-300">${app.OverallStatus}</td>
-                        <td class="px-5 py-3 font-mono ${app.PassportNumber ? 'text-emerald-400 font-bold' : 'text-slate-600'}">${app.PassportNumber || '—'}</td>
-                        <td class="px-5 py-3 text-right">
-                            <button class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs transition">Dossier</button>
+                        <td class="px-4 py-3 font-mono font-semibold text-blue-400 whitespace-nowrap">${app.ApplicationID}${priorityPill}</td>
+                        <td class="px-4 py-3">
+                            <div class="font-medium text-slate-200">${app.ApplicantName}</div>
+                            <div class="text-[11px] text-slate-500">${app.AssignedOfficer || 'Queue Unassigned'}</div>
+                        </td>
+                        <td class="px-4 py-3 text-slate-400">${app.Locality || 'Chennai'}</td>
+                        <td class="px-4 py-3 text-slate-300 font-mono text-[11px]">${app.ApplicationType}</td>
+                        <td class="px-4 py-3 font-mono text-slate-400 whitespace-nowrap">${app.SubmissionTimestamp.split(" ")[0]}</td>
+                        <td class="px-4 py-3">${stageBadge}${holdPill}${renderPipelineStepper(app.CurrentStage, app.OverallStatus)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${docsBadge}</td>
+                        <td class="px-4 py-3">${dispatchNote}</td>
+                        <td class="px-4 py-3 text-right">
+                            <button class="px-2.5 py-1 rounded bg-slate-800 hover:bg-blue-600/30 hover:text-blue-200 border border-slate-700 text-slate-200 text-xs transition">Inspect</button>
                         </td>
                     `;
                     tbody.appendChild(tr);
                 });
+                if (window.lucide) lucide.createIcons();
             } catch (err) {
                 console.warn("Could not load live applications:", err);
                 setOfflineStatus(true);
@@ -1064,6 +1151,7 @@
                 const res = await fetch(`${API_BASE}/api/applications/${appId}`);
                 if (!res.ok) throw new Error("HTTP " + res.status);
                 const data = await res.json();
+                currentDossierData = data;
                 setOfflineStatus(false);
                 const app = data.application;
 
@@ -1078,20 +1166,32 @@
                 document.getElementById("modal-contact").textContent = `${app.MaskedPrimaryPhone || app.PrimaryPhone} | ${app.PrimaryEmail}`;
                 document.getElementById("modal-office").textContent = `${app.CurrentAddressLine}, ${app.City} - ${app.PostalCode}`;
 
-                // Reset PII Reveal Button
+                // Reset PII Reveal Button & Remarks
                 const revealBtn = document.getElementById("btn-reveal-aadhaar");
                 if (revealBtn) {
                     revealBtn.disabled = false;
                     revealBtn.innerHTML = `<i data-lucide="eye" class="w-3 h-3"></i> Reveal (Audited)`;
                     revealBtn.className = "px-2 py-0.5 rounded text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 font-mono transition flex items-center gap-1";
                 }
+                const remarksInput = document.getElementById("modal-remarks-input");
+                if (remarksInput) remarksInput.value = "";
 
-                // Toggle Advance Stage Button
+                // Toggle Workflow Buttons (Advance / Hold / Reject)
                 const advBtn = document.getElementById("modal-advance-btn");
-                if (app.CurrentStage === "ISSUED" || app.OverallStatus === "REJECTED") {
+                const holdBtn = document.getElementById("modal-hold-btn");
+                const rejectBtn = document.getElementById("modal-reject-btn");
+                const remarksBar = document.getElementById("modal-remarks-bar");
+                const isClosed = app.CurrentStage === "ISSUED" || app.OverallStatus === "REJECTED";
+                if (isClosed) {
                     advBtn.classList.add("hidden");
+                    holdBtn.classList.add("hidden");
+                    rejectBtn.classList.add("hidden");
+                    remarksBar.classList.add("hidden");
                 } else {
                     advBtn.classList.remove("hidden");
+                    holdBtn.classList.remove("hidden");
+                    rejectBtn.classList.remove("hidden");
+                    remarksBar.classList.remove("hidden");
                     advBtn.innerHTML = `<i data-lucide="arrow-right-circle" class="w-4 h-4"></i> Advance ${app.CurrentStage.replace("_", " ")}`;
                 }
 
@@ -1127,7 +1227,7 @@
                     });
                 }
 
-                // Verified Proof Documents Vault
+                // Verified Proof Documents Vault with Per-Document Verification Controls
                 const docContainer = document.getElementById("modal-documents-list");
                 docContainer.innerHTML = "";
                 data.documents.forEach(d => {
@@ -1140,15 +1240,27 @@
                         specializedDetails = `ID Type: ${d.IDType || 'N/A'}<br>Doc #: ${d.DocumentNumber || 'N/A'}`;
                     }
 
+                    let docStatusCls = "bg-amber-500/10 text-amber-400 border-amber-500/20";
+                    if (d.VerificationStatus === "VALID") docStatusCls = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+                    if (d.VerificationStatus === "SUSPECT_FRAUD" || d.VerificationStatus === "REJECTED") docStatusCls = "bg-rose-500/10 text-rose-400 border-rose-500/20";
+
                     docContainer.innerHTML += `
-                        <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <span class="font-bold text-slate-200">${d.DocCategory}</span>
-                                <span class="px-1.5 py-0.2 rounded text-[10px] bg-emerald-500/10 text-emerald-400 font-mono">${d.VerificationStatus}</span>
+                        <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="font-bold text-slate-200">${d.DocCategory}</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] border font-mono ${docStatusCls}">${d.VerificationStatus}</span>
+                                </div>
+                                <div class="text-slate-400 text-[11px] leading-relaxed">${specializedDetails}</div>
                             </div>
-                            <div class="text-slate-400 text-[11px] leading-relaxed">${specializedDetails}</div>
-                            <div class="mt-2 pt-2 border-t border-slate-800 text-[10px] font-mono text-slate-500 truncate" title="${d.FileHashSHA256}">
-                                SHA-256: ${d.FileHashSHA256}
+                            <div class="mt-2 pt-2 border-t border-slate-800 space-y-2">
+                                <div class="text-[10px] font-mono text-slate-500 truncate" title="${d.FileHashSHA256}">
+                                    SHA-256: ${d.FileHashSHA256}
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="verifyDocStatus('${d.DocumentID}', 'VALID')" class="flex-1 py-1 rounded bg-emerald-600/15 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-[10px] font-semibold transition">✓ Verify</button>
+                                    <button onclick="verifyDocStatus('${d.DocumentID}', 'SUSPECT_FRAUD')" class="flex-1 py-1 rounded bg-rose-600/15 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-[10px] font-semibold transition">⚑ Flag Fraud</button>
+                                </div>
                             </div>
                         </div>
                     `;
@@ -1163,7 +1275,7 @@
                     data.stages.forEach(s => {
                         let statusColor = "text-amber-400";
                         if (s.StageStatus === "CLEARED") statusColor = "text-emerald-400";
-                        if (s.StageStatus === "FLAGGED_ADVERSE") statusColor = "text-rose-400";
+                        if (s.StageStatus === "FLAGGED_ADVERSE" || s.StageStatus === "REJECTED") statusColor = "text-rose-400";
 
                         stageContainer.innerHTML += `
                             <div class="p-3 bg-slate-950 rounded-lg border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-2">
@@ -1181,11 +1293,15 @@
                     });
                 }
 
-                // Passport Issuance
+                // Passport Issuance & Logistics
                 const issueBox = document.getElementById("modal-issuance-box");
                 if (data.issuance) {
                     issueBox.classList.remove("hidden");
                     document.getElementById("modal-passport-num").textContent = data.issuance.PassportNumber;
+                    document.getElementById("modal-issue-dates").textContent = `${data.issuance.IssueDate} → ${data.issuance.ExpiryDate}`;
+                    document.getElementById("modal-booklet-type").textContent = data.issuance.BookletType;
+                    document.getElementById("modal-dispatch-tracking").textContent = data.issuance.DispatchTrackingNo;
+                    document.getElementById("modal-delivery-select").value = data.issuance.DeliveryStatus || "PRINTED";
                     document.getElementById("modal-mrz-code").textContent = data.issuance.MRZCode;
                 } else {
                     issueBox.classList.add("hidden");
@@ -1203,12 +1319,17 @@
         async function advanceCurrentApplication() {
             if (!currentModalAppId) return;
             const btn = document.getElementById("modal-advance-btn");
+            const remarks = document.getElementById("modal-remarks-input")?.value || "";
             btn.disabled = true;
             btn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Advancing...`;
             if (window.lucide) lucide.createIcons();
 
             try {
-                const res = await fetch(`${API_BASE}/api/applications/${currentModalAppId}/advance`, { method: "POST" });
+                const res = await fetch(`${API_BASE}/api/applications/${currentModalAppId}/advance`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ remarks })
+                });
                 const result = await res.json();
                 if (result.success) {
                     alert(result.message);
@@ -1223,6 +1344,121 @@
             } finally {
                 btn.disabled = false;
             }
+        }
+
+        async function holdOrRejectApplication(targetStatus) {
+            if (!currentModalAppId) return;
+            const label = targetStatus === "REJECTED" ? "REJECT" : "PUT ON HOLD";
+            let remarks = document.getElementById("modal-remarks-input")?.value.trim() || "";
+            if (!remarks) {
+                remarks = prompt(`Enter official reason to ${label} application ${currentModalAppId}:`) || "";
+                if (!remarks.trim()) return;
+            }
+            try {
+                const res = await fetch(`${API_BASE}/api/applications/${currentModalAppId}/reject`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ status: targetStatus, remarks })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    alert(result.message);
+                    await viewApplicationDossier(currentModalAppId);
+                    refreshAll();
+                } else {
+                    alert(result.error || "Action failed.");
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Error connecting to backend server.");
+            }
+        }
+
+        async function verifyDocStatus(docId, newStatus) {
+            try {
+                const res = await fetch(`${API_BASE}/api/documents/${docId}/verify`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    await viewApplicationDossier(currentModalAppId);
+                    refreshAll();
+                } else {
+                    alert(result.error || "Document update failed.");
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Error updating document verification status.");
+            }
+        }
+
+        async function updateDispatchStatus() {
+            if (!currentModalAppId) return;
+            const deliveryStatus = document.getElementById("modal-delivery-select").value;
+            try {
+                const res = await fetch(`${API_BASE}/api/applications/${currentModalAppId}/dispatch`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ deliveryStatus })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    alert(`Dispatch tracking updated to ${result.deliveryStatus}.`);
+                    await viewApplicationDossier(currentModalAppId);
+                    refreshAll();
+                } else {
+                    alert(result.error || "Dispatch update failed.");
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Error updating dispatch tracking.");
+            }
+        }
+
+        function printDossierSummary() {
+            if (!currentDossierData) return;
+            const d = currentDossierData;
+            const app = d.application;
+            const win = window.open("", "_blank", "width=800,height=700");
+            if (!win) {
+                alert("Please allow popups to print the official dossier summary.");
+                return;
+            }
+            win.document.write(`
+                <html><head><title>RPO Chennai Dossier - ${app.ApplicationID}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; padding: 28px; color: #111; line-height: 1.5; }
+                    h1 { font-size: 18px; border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 16px; }
+                    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; padding: 12px; border: 1px solid #cbd5e1; margin-bottom: 16px; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+                    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+                    th { background: #f1f5f9; }
+                </style></head><body>
+                <h1>MINISTRY OF EXTERNAL AFFAIRS — REGIONAL PASSPORT OFFICE CHENNAI</h1>
+                <p><strong>Official Verification Dossier Summary</strong> • Generated ${new Date().toLocaleString()}</p>
+                <div class="grid">
+                    <div><strong>Application ID:</strong> ${app.ApplicationID}</div>
+                    <div><strong>Status / Stage:</strong> ${app.OverallStatus} (${app.CurrentStage})</div>
+                    <div><strong>Applicant Name:</strong> ${app.FirstName} ${app.LastName}</div>
+                    <div><strong>National ID:</strong> ${app.MaskedNationalIdentityNo || app.NationalIdentityNo}</div>
+                    <div><strong>Service Type:</strong> ${app.ApplicationType} (${app.Priority})</div>
+                    <div><strong>Address:</strong> ${app.CurrentAddressLine}, ${app.City} - ${app.PostalCode}</div>
+                </div>
+                <h3>Submitted Verification Documents</h3>
+                <table><tr><th>Category</th><th>Status</th><th>SHA-256 Digest</th></tr>
+                ${d.documents.map(doc => `<tr><td>${doc.DocCategory}</td><td>${doc.VerificationStatus}</td><td>${doc.FileHashSHA256}</td></tr>`).join("")}
+                </table>
+                <h3>Officer Verification Trail</h3>
+                <table><tr><th>Stage</th><th>Officer</th><th>Status</th><th>Remarks</th></tr>
+                ${d.stages.map(s => `<tr><td>${s.StageName}</td><td>${s.OfficerName} (${s.BadgeNumber})</td><td>${s.StageStatus}</td><td>${s.DecisionRemarks || ""}</td></tr>`).join("")}
+                </table>
+                ${d.issuance ? `<h3>Issued Credential</h3><p>Passport No: <strong>${d.issuance.PassportNumber}</strong> | Tracking: ${d.issuance.DispatchTrackingNo} (${d.issuance.DeliveryStatus})</p>` : ""}
+                <script>window.print();<\/script>
+                </body></html>
+            `);
+            win.document.close();
         }
 
         async function revealAadhaar() {
@@ -1240,7 +1476,6 @@
                     btn.innerHTML = `<i data-lucide="shield-check" class="w-3 h-3 text-emerald-400"></i> Decrypted & Audited`;
                     btn.className = "px-2 py-0.5 rounded text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-mono flex items-center gap-1";
                     if (window.lucide) lucide.createIcons();
-                    loadAuditLogs();
                 } else {
                     alert(data.error || "Decryption failed");
                     btn.disabled = false;
@@ -1249,63 +1484,6 @@
                 console.error(e);
                 alert("Server unreachable. Ensure python app.py is running.");
                 btn.disabled = false;
-            }
-        }
-
-        async function loadAuditLogs() {
-            const tbody = document.getElementById("audit-table-body");
-            const countBadge = document.getElementById("audit-count-badge");
-            if (!tbody) return;
-
-            try {
-                const res = await fetch(`${API_BASE}/api/audit-logs?limit=50`);
-                if (!res.ok) throw new Error("HTTP " + res.status);
-                const rows = await res.json();
-                setOfflineStatus(false);
-                if (countBadge) countBadge.textContent = `${rows.length} records verified`;
-
-                if (rows.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400 font-sans">No audit records logged yet.</td></tr>`;
-                    return;
-                }
-
-                tbody.innerHTML = "";
-                rows.forEach(r => {
-                    const tr = document.createElement("tr");
-                    tr.className = "hover:bg-slate-800/40 transition";
-                    
-                    let actionBadge = `<span class="px-2 py-0.5 rounded text-[10px] bg-blue-500/10 text-blue-400 border border-blue-500/20">${r.ActionType}</span>`;
-                    if (r.ActionType === "PASSPORT_ISSUED") {
-                        actionBadge = `<span class="px-2 py-0.5 rounded text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">${r.ActionType}</span>`;
-                    } else if (r.ActionType.includes("DECRYPT") || r.ActionType.includes("UNMASK")) {
-                        actionBadge = `<span class="px-2 py-0.5 rounded text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20 font-bold">${r.ActionType}</span>`;
-                    } else if (r.ActionType === "APPLICATION_INTAKE") {
-                        actionBadge = `<span class="px-2 py-0.5 rounded text-[10px] bg-purple-500/10 text-purple-400 border border-purple-500/20">${r.ActionType}</span>`;
-                    }
-
-                    tr.innerHTML = `
-                        <td class="px-4 py-3 text-slate-300 whitespace-nowrap">${r.Timestamp}</td>
-                        <td class="px-4 py-3 text-emerald-400 font-bold whitespace-nowrap">${r.AuditID}</td>
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <span class="text-slate-200 font-sans font-medium">${r.OfficerName}</span>
-                            <span class="text-slate-400 text-[10px] block font-mono">(${r.OfficerID} • Level ${r.ClearanceLevel})</span>
-                        </td>
-                        <td class="px-4 py-3 whitespace-nowrap">${actionBadge}</td>
-                        <td class="px-4 py-3 text-blue-400 font-bold whitespace-nowrap">${r.RecordAffected}</td>
-                        <td class="px-4 py-3 text-slate-300 font-sans text-xs">${r.Details}</td>
-                        <td class="px-4 py-3 text-right">
-                            <span class="text-[10px] text-slate-500 hover:text-emerald-400 transition cursor-pointer font-mono" title="${r.CryptographicHash}">
-                                ${r.CryptographicHash ? r.CryptographicHash.substring(0, 16) + '...' : 'SEALED'}
-                            </span>
-                        </td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-                if (window.lucide) lucide.createIcons();
-            } catch (err) {
-                console.warn("Could not load audit trail:", err);
-                setOfflineStatus(true);
-                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-amber-400 font-sans">⚠️ Backend server not reachable. Please start <code>python app.py</code> to load live audit logs.</td></tr>`;
             }
         }
 
@@ -1356,47 +1534,6 @@
             }
         }
 
-        async function runBenchmarkQuery() {
-            const queryType = document.getElementById("benchmark-query-type").value;
-            const mode = document.getElementById("benchmark-query-mode").value;
-            const statusLabel = document.getElementById("benchmark-status");
-            statusLabel.textContent = "Executing query across database engine...";
-
-            try {
-                const res = await fetch(`${API_BASE}/api/query-benchmark?type=${queryType}&mode=${mode}`);
-                if (!res.ok) throw new Error("HTTP " + res.status);
-                const data = await res.json();
-                setOfflineStatus(false);
-
-                document.getElementById("query-latency-pill").textContent = `Latency: ${data.latencyMs} ms`;
-                document.getElementById("query-sql-display").textContent = data.sql;
-
-                const explainContainer = document.getElementById("explain-plan-display");
-                explainContainer.innerHTML = "";
-
-                data.explainPlan.forEach(p => {
-                    let badge = `<span class="text-blue-400 font-bold">[STEP]</span>`;
-                    if (p.detail.includes("COVERING INDEX")) {
-                        badge = `<span class="text-emerald-400 font-bold">[COVERING INDEX SCAN]</span>`;
-                    } else if (p.detail.includes("SEARCH")) {
-                        badge = `<span class="text-amber-400 font-bold">[B+TREE SEEK]</span>`;
-                    } else if (p.detail.includes("SCAN")) {
-                        badge = `<span class="text-purple-400 font-bold">[SCAN]</span>`;
-                    }
-
-                    explainContainer.innerHTML += `
-                        <div class="p-2 bg-slate-950 rounded border border-slate-800">
-                            <div>${badge} <span class="text-slate-300 font-medium">${p.detail}</span></div>
-                        </div>
-                    `;
-                });
-
-                statusLabel.textContent = `Completed in ${data.latencyMs} ms (${data.resultCount} rows returned).`;
-            } catch (err) {
-                statusLabel.textContent = "⚠️ Backend offline. Please start python app.py to run live benchmarks.";
-                console.warn(err);
-            }
-        }
     </script>
 </body>
 </html>

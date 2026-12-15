@@ -4,6 +4,7 @@ __pycache__/
 *.pyd
 .Python
 app_server.log
+public_url.txt
 cloudflared.exe
 .vscode/
 .idea/

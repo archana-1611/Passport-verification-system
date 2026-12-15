@@ -10,8 +10,11 @@ import time
 import os
 import random
 import hashlib
+import csv
+import io
 from datetime import datetime, timedelta
 from flask import Flask, render_template, jsonify, request
+from flask import Flask, render_template, jsonify, request, Response
 
 app = Flask(__name__)
 DB_PATH = "passport_system.db"
@@ -101,16 +104,62 @@ def get_stats():
         "activeOfficers": active_officers
     })
 
+def _build_application_filters(stage, app_type, priority, search):
+    """Builds parameterized SQL WHERE clauses for application registry queries."""
+    clauses = ["1=1"]
+    params = []
+
+    if stage and stage != "ALL":
+        clauses.append("a.CurrentStage = ?")
+        params.append(stage)
+
+    if app_type and app_type != "ALL":
+        clauses.append("a.ApplicationType = ?")
+        params.append(app_type)
+
+    if priority and priority != "ALL":
+        clauses.append("a.Priority = ?")
+        params.append(priority)
+
+    if search:
+        clauses.append(
+            "(a.ApplicationID LIKE ? OR c.FirstName LIKE ? OR c.LastName LIKE ? "
+            "OR (c.FirstName || ' ' || c.LastName) LIKE ? OR i.PassportNumber LIKE ? "
+            "OR c.CurrentAddressLine LIKE ? OR c.PostalCode LIKE ?)"
+        )
+        wild = f"%{search}%"
+        params.extend([wild] * 7)
+
+    return " AND ".join(clauses), params
+
 @app.route("/api/applications")
 def get_applications():
     stage = request.args.get("stage", "")
+    app_type = request.args.get("appType", "ALL")
+    priority = request.args.get("priority", "ALL")
+    sort_by = request.args.get("sort", "newest")
     search = request.args.get("search", "").strip()
     limit = int(request.args.get("limit", 60))
     
+    limit = min(max(int(request.args.get("limit", 60)), 1), 200)
+    offset = max(int(request.args.get("offset", 0)), 0)
+    paginated = request.args.get("paginated", "0") == "1"
+
+    where_sql, params = _build_application_filters(stage, app_type, priority, search)
+
+    order_map = {
+        "newest": "a.SubmissionTimestamp DESC",
+        "oldest": "a.SubmissionTimestamp ASC",
+        "priority": "CASE WHEN a.Priority = 'HIGH' THEN 0 ELSE 1 END, a.SubmissionTimestamp DESC",
+    }
+    order_sql = order_map.get(sort_by, "a.SubmissionTimestamp DESC")
+
     conn = get_db()
     cursor = conn.cursor()
     
     query = """
+
+    query = f"""
         SELECT 
             a.ApplicationID, 
             a.ApplicantID,
@@ -125,11 +174,26 @@ def get_applications():
             a.OverallStatus,
             a.Priority,
             i.PassportNumber
+            i.PassportNumber,
+            i.DeliveryStatus,
+            COALESCE((SELECT COUNT(*) FROM Document d WHERE d.ApplicationID = a.ApplicationID), 0) AS TotalDocs,
+            COALESCE((SELECT COUNT(*) FROM Document d WHERE d.ApplicationID = a.ApplicationID AND d.VerificationStatus = 'VALID'), 0) AS VerifiedDocs,
+            COALESCE((SELECT COUNT(*) FROM Document d WHERE d.ApplicationID = a.ApplicationID AND d.VerificationStatus IN ('SUSPECT_FRAUD', 'REJECTED')), 0) AS FlaggedDocs,
+            (
+                SELECT o.OfficerName 
+                FROM VerificationAssignment va 
+                JOIN VerificationOfficer o ON va.OfficerID = o.OfficerID 
+                WHERE va.ApplicationID = a.ApplicationID 
+                ORDER BY va.AssignedTimestamp DESC LIMIT 1
+            ) AS AssignedOfficer
         FROM Application a
         JOIN Applicant c ON a.ApplicantID = c.ApplicantID
         JOIN VerificationOffice vo ON a.OfficeID = vo.OfficeID
         LEFT JOIN IssuanceRecord i ON a.ApplicationID = i.ApplicationID
         WHERE 1=1
+        WHERE {where_sql}
+        ORDER BY {order_sql}
+        LIMIT ? OFFSET ?
     """
     params = []
     
@@ -146,9 +210,87 @@ def get_applications():
     params.append(limit)
     
     cursor.execute(query, params)
+    cursor.execute(query, params + [limit, offset])
     rows = [dict(r) for r in cursor.fetchall()]
+
+    if not paginated:
+        conn.close()
+        return jsonify(rows)
+
+    count_query = f"""
+        SELECT COUNT(*)
+        FROM Application a
+        JOIN Applicant c ON a.ApplicantID = c.ApplicantID
+        LEFT JOIN IssuanceRecord i ON a.ApplicationID = i.ApplicationID
+        WHERE {where_sql}
+    """
+    cursor.execute(count_query, params)
+    total_count = cursor.fetchone()[0]
+
+    cursor.execute("SELECT CurrentStage, COUNT(*) FROM Application GROUP BY CurrentStage")
+    stage_counts = {r[0]: r[1] for r in cursor.fetchall()}
+    cursor.execute("SELECT COUNT(*) FROM Application")
+    stage_counts["ALL"] = cursor.fetchone()[0]
+
     conn.close()
     return jsonify(rows)
+    return jsonify({
+        "items": rows,
+        "totalCount": total_count,
+        "stageCounts": stage_counts,
+        "limit": limit,
+        "offset": offset,
+    })
+
+@app.route("/api/applications/export")
+def export_applications_csv():
+    """Exports filtered Chennai RPO applications as a downloadable CSV report."""
+    stage = request.args.get("stage", "ALL")
+    app_type = request.args.get("appType", "ALL")
+    priority = request.args.get("priority", "ALL")
+    search = request.args.get("search", "").strip()
+
+    where_sql, params = _build_application_filters(stage, app_type, priority, search)
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(f"""
+        SELECT 
+            a.ApplicationID,
+            c.FirstName || ' ' || c.LastName AS CitizenName,
+            c.PostalCode,
+            a.ApplicationType,
+            a.Priority,
+            a.SubmissionTimestamp,
+            a.CurrentStage,
+            a.OverallStatus,
+            COALESCE(i.PassportNumber, '') AS PassportNumber,
+            COALESCE(i.DeliveryStatus, '') AS DeliveryStatus
+        FROM Application a
+        JOIN Applicant c ON a.ApplicantID = c.ApplicantID
+        LEFT JOIN IssuanceRecord i ON a.ApplicationID = i.ApplicationID
+        WHERE {where_sql}
+        ORDER BY a.SubmissionTimestamp DESC
+    """, params)
+    rows = cursor.fetchall()
+    conn.close()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "ApplicationID", "CitizenName", "PostalCode", "ApplicationType",
+        "Priority", "SubmissionTimestamp", "CurrentStage", "OverallStatus",
+        "PassportNumber", "DeliveryStatus"
+    ])
+    for r in rows:
+        writer.writerow(list(r))
+
+    log_audit_event("OFFICER-401", "Dr. M. Balasubramanian", 4, "REGISTRY_EXPORT_CSV", f"FILTER:{stage}", f"Exported {len(rows)} application records as CSV")
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=chennai_rpo_applications.csv"}
+    )
 
 @app.route("/api/applications/<app_id>")
 def get_application_detail(app_id):
@@ -277,6 +419,8 @@ def advance_application_stage(app_id):
 
     stage_progression = ['DOCUMENT_VERIFICATION', 'POLICE_VERIFICATION', 'BIOMETRICS', 'FINAL_APPROVAL']
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    body = request.get_json(silent=True) or {}
+    remarks = (body.get("remarks") or "").strip() or "Stage cleared by authorized officer at Chennai RPO counter."
     
     # Complete current in-progress assignment
     cursor.execute("""
@@ -284,9 +428,11 @@ def advance_application_stage(app_id):
         SET StageStatus = 'CLEARED',
             CompletedTimestamp = ?,
             DecisionRemarks = 'Stage cleared by authorized officer at Chennai RPO counter.',
+            DecisionRemarks = ?,
             DigitalSignatureHash = ?
         WHERE ApplicationID = ? AND StageStatus IN ('ASSIGNED', 'IN_PROGRESS')
     """, (now_str, f"sig-manual-{random.randint(10000, 99999)}", app_id))
+    """, (now_str, remarks, f"sig-manual-{random.randint(10000, 99999)}", app_id))
     
     # Determine Next Stage
     next_stage = None
@@ -351,6 +497,88 @@ def advance_application_stage(app_id):
         
         log_audit_event(assigned_officer, "Authorized RPO Officer", 3, "STAGE_TRANSITION", app_id, f"Advanced to {next_stage} desk.")
         return jsonify({"success": True, "message": f"Application advanced to {next_stage}.", "nextStage": next_stage})
+
+@app.route("/api/applications/<app_id>/reject", methods=["POST"])
+def reject_or_hold_application(app_id):
+    """Places an application on hold (SUSPENDED) or marks it REJECTED with officer remarks."""
+    body = request.get_json(silent=True) or {}
+    action_status = body.get("status", "REJECTED")
+    if action_status not in ("REJECTED", "SUSPENDED"):
+        return jsonify({"error": "Invalid status; expected REJECTED or SUSPENDED"}), 400
+    remarks = (body.get("remarks") or "").strip() or "Adverse verification finding logged at Chennai RPO."
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT CurrentStage, OverallStatus FROM Application WHERE ApplicationID = ?", (app_id,))
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"error": "Application not found"}), 404
+    if row["CurrentStage"] == "ISSUED":
+        conn.close()
+        return jsonify({"error": "Cannot reject an already issued passport"}), 400
+
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    assignment_status = "REJECTED" if action_status == "REJECTED" else "FLAGGED_ADVERSE"
+    cursor.execute("""
+        UPDATE VerificationAssignment
+        SET StageStatus = ?, CompletedTimestamp = ?, DecisionRemarks = ?, DigitalSignatureHash = ?
+        WHERE ApplicationID = ? AND StageStatus IN ('ASSIGNED', 'IN_PROGRESS')
+    """, (assignment_status, now_str, remarks, f"sig-adv-{random.randint(10000, 99999)}", app_id))
+
+    new_stage = "REJECTED" if action_status == "REJECTED" else row["CurrentStage"]
+    cursor.execute("UPDATE Application SET CurrentStage = ?, OverallStatus = ? WHERE ApplicationID = ?", (new_stage, action_status, app_id))
+    conn.commit()
+    conn.close()
+
+    log_audit_event("OFFICER-401", "Dr. M. Balasubramanian", 4, f"APPLICATION_{action_status}", app_id, remarks)
+    return jsonify({"success": True, "message": f"Application marked {action_status}.", "overallStatus": action_status, "currentStage": new_stage})
+
+@app.route("/api/documents/<doc_id>/verify", methods=["POST"])
+def verify_document(doc_id):
+    """Updates verification status of an attached proof document (VALID, SUSPECT_FRAUD, REJECTED)."""
+    body = request.get_json(silent=True) or {}
+    new_status = body.get("status", "VALID")
+    if new_status not in ("PENDING", "VALID", "SUSPECT_FRAUD", "REJECTED"):
+        return jsonify({"error": "Invalid document verification status"}), 400
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT ApplicationID, DocCategory FROM Document WHERE DocumentID = ?", (doc_id,))
+    doc_row = cursor.fetchone()
+    if not doc_row:
+        conn.close()
+        return jsonify({"error": "Document not found"}), 404
+
+    cursor.execute("UPDATE Document SET VerificationStatus = ? WHERE DocumentID = ?", (new_status, doc_id))
+    conn.commit()
+    conn.close()
+
+    log_audit_event("OFFICER-101", "R. Sundaram", 2, "DOCUMENT_VERIFICATION_UPDATE", doc_id, f"{doc_row['DocCategory']} on {doc_row['ApplicationID']} marked {new_status}")
+    return jsonify({"success": True, "documentID": doc_id, "verificationStatus": new_status})
+
+@app.route("/api/applications/<app_id>/dispatch", methods=["POST"])
+def update_passport_dispatch(app_id):
+    """Updates India Post Speed Post delivery tracking stage for an issued passport."""
+    body = request.get_json(silent=True) or {}
+    delivery_status = body.get("deliveryStatus", "")
+    if delivery_status not in ("PRINTED", "DISPATCHED", "IN_TRANSIT", "DELIVERED"):
+        return jsonify({"error": "Invalid deliveryStatus"}), 400
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT IssuanceID, PassportNumber FROM IssuanceRecord WHERE ApplicationID = ?", (app_id,))
+    issue_row = cursor.fetchone()
+    if not issue_row:
+        conn.close()
+        return jsonify({"error": "Issuance record not found for application"}), 404
+
+    cursor.execute("UPDATE IssuanceRecord SET DeliveryStatus = ? WHERE ApplicationID = ?", (delivery_status, app_id))
+    conn.commit()
+    conn.close()
+
+    log_audit_event("OFFICER-401", "Dr. M. Balasubramanian", 4, "PASSPORT_DISPATCH_UPDATE", app_id, f"Passport {issue_row['PassportNumber']} logistics updated to {delivery_status}")
+    return jsonify({"success": True, "deliveryStatus": delivery_status})
 
 @app.route("/api/applications", methods=["POST"])
 def create_application():
